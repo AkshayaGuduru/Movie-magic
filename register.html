@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Create Account | Movie Magic{% endblock %}
+
+{% block extra_css %}
+<style>
+  .auth-wrap {
+    max-width: 490px;
+    margin: 16px auto;
+  }
+
+  .auth-card {
+    padding: 30px;
+  }
+
+  .auth-card h1 {
+    font-size: 1.6rem;
+    margin-bottom: 6px;
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    margin-bottom: 18px;
+    font-size: 0.87rem;
+    color: var(--text-muted);
+  }
+
+  .checkbox-row input {
+    margin-top: 3px;
+    accent-color: var(--gold);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <section class="card auth-card">
+    <h1>Create Your Account</h1>
+    <p style="color:var(--text-muted); font-size:0.93rem; margin-bottom:22px;">
+      Join Movie Magic to book seats atomically across all theaters.
+    </p>
+
+    <form id="registerForm" action="{{ url_for('register') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+      <div class="form-group">
+        <label for="regName">Full Name</label>
+        <input
+          id="regName"
+          type="text"
+          name="name"
+          class="form-control"
+          value="{{ form_data.name }}"
+          placeholder="Alex Rivera"
+          minlength="2"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="regEmail">Email Address</label>
+        <input
+          id="regEmail"
+          type="email"
+          name="email"
+          class="form-control"
+          value="{{ form_data.email }}"
+          placeholder="you@example.com"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="regPhone">Phone Number (Optional)</label>
+        <input
+          id="regPhone"
+          type="tel"
+          name="phone"
+          class="form-control"
+          value="{{ form_data.phone }}"
+          placeholder="+1 555 014 8920"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="regPassword">Password (min 6 characters)</label>
+        <input
+          id="regPassword"
+          type="password"
+          name="password"
+          class="form-control"
+          minlength="6"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="regConfirm">Confirm Password</label>
+        <input
+          id="regConfirm"
+          type="password"
+          name="confirm_password"
+          class="form-control"
+          minlength="6"
+          required
+        />
+        <small id="matchHint" style="font-size:0.82rem;"></small>
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" name="subscribe_sns" checked />
+        <span>
+          <strong>Subscribe my email to AWS SNS booking notifications.</strong><br />
+          You will receive an AWS confirmation email and must click <em>Confirm subscription</em> before notifications are delivered.
+        </span>
+      </label>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;">
+        Create Account
+      </button>
+    </form>
+
+    <p style="text-align:center; color:var(--text-muted); font-size:0.9rem; margin-top:20px;">
+      Already have an account?
+      <a href="{{ url_for('login') }}" style="color:var(--gold); font-weight:600;">Sign in</a>
+    </p>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const pw = document.getElementById("regPassword");
+    const confirmPw = document.getElementById("regConfirm");
+    const hint = document.getElementById("matchHint");
+    const form = document.getElementById("registerForm");
+
+    function checkMatch() {
+      if (!confirmPw.value) {
+        hint.textContent = "";
+        return true;
+      }
+      if (pw.value === confirmPw.value) {
+        hint.textContent = "Passwords match.";
+        hint.style.color = "#86efac";
+        return true;
+      }
+      hint.textContent = "Passwords do not match yet.";
+      hint.style.color = "#fca5a5";
+      return false;
+    }
+
+    if (pw && confirmPw) {
+      pw.addEventListener("input", checkMatch);
+      confirmPw.addEventListener("input", checkMatch);
+    }
+
+    if (form) {
+      form.addEventListener("submit", function (event) {
+        if (!checkMatch()) {
+          event.preventDefault();
+          confirmPw.focus();
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}

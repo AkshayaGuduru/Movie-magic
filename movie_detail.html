@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}{{ movie.title }} | Movie Magic{% endblock %}
+
+{% block extra_css %}
+<style>
+  .breadcrumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin-bottom: 18px;
+  }
+
+  .breadcrumb a:hover {
+    color: var(--gold);
+  }
+
+  .detail-hero {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 28px;
+    padding: 24px;
+    margin-bottom: 30px;
+  }
+
+  .detail-poster {
+    border-radius: 12px;
+    overflow: hidden;
+    aspect-ratio: 3 / 4;
+    background: #14192a;
+    border: 1px solid var(--border);
+  }
+
+  .detail-poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .detail-info h1 {
+    font-size: clamp(1.75rem, 3vw, 2.4rem);
+    margin: 10px 0 12px;
+    letter-spacing: -0.02em;
+  }
+
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .credits {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 0.9rem;
+  }
+
+  .credits strong {
+    color: var(--text-muted);
+    display: block;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 2px;
+  }
+
+  .shows-list {
+    display: grid;
+    gap: 14px;
+  }
+
+  .show-card {
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr auto;
+    gap: 18px;
+    align-items: center;
+  }
+
+  .progress-track {
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.09);
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--gold), #22c55e);
+  }
+
+  @media (max-width: 820px) {
+    .detail-hero {
+      grid-template-columns: 1fr;
+    }
+
+    .detail-poster {
+      max-height: 360px;
+      aspect-ratio: 16 / 10;
+    }
+
+    .show-card {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+  <a href="{{ url_for('index') }}">Home</a>
+  <span>/</span>
+  <a href="{{ url_for('movies') }}">Movies</a>
+  <span>/</span>
+  <span>{{ movie.title }}</span>
+</div>
+
+<section class="card detail-hero">
+  <div class="detail-poster">
+    {% if movie.poster_url %}
+      <img src="{{ movie.poster_url }}" alt="{{ movie.title }} poster" />
+    {% endif %}
+  </div>
+
+  <div class="detail-info">
+    <div class="meta-row">
+      <span class="badge badge-gold">{{ movie.genre }}</span>
+      <span class="badge">{{ movie.language }}</span>
+      <span class="badge">{{ movie.rating }}</span>
+      <span class="badge">{{ movie.duration_mins }} mins</span>
+      <span class="badge badge-success">&#9733; {{ movie.imdb_score }}</span>
+    </div>
+
+    <h1>{{ movie.title }}</h1>
+    <p style="color:var(--text-muted); font-size:1rem;">{{ movie.description }}</p>
+
+    <div class="credits">
+      {% if movie.director %}
+        <div>
+          <strong>Director</strong>
+          <span>{{ movie.director }}</span>
+        </div>
+      {% endif %}
+      {% if movie.cast %}
+        <div>
+          <strong>Cast</strong>
+          <span>{{ movie.cast }}</span>
+        </div>
+      {% endif %}
+      <div>
+        <strong>Release Year</strong>
+        <span>{{ movie.release_year }}</span>
+      </div>
+      <div>
+        <strong>Total Open Seats</strong>
+        <span>{{ movie.total_available_seats }} across {{ movie.show_count }} show(s)</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="section-header">
+    <div>
+      <h2>Select a Showtime</h2>
+      <p>Bookings reserve your requested seat count atomically without individual seat maps.</p>
+    </div>
+  </div>
+
+  {% if shows %}
+    <div class="shows-list">
+      {% for show in shows %}
+        <div class="card show-card">
+          <div>
+            <div style="font-weight:700; font-size:1.08rem;">{{ show.theater }}</div>
+            <div style="color:var(--text-muted); font-size:0.9rem;">
+              {{ show.screen }} &bull; <span class="badge">{{ show.format }}</span>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:0.8rem; color:var(--text-muted); text-transform:uppercase;">Showtime</div>
+            <div style="font-weight:700; font-size:1.02rem; color:var(--gold);">{{ show.show_time }}</div>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:0.86rem;">
+              <span><strong>{{ show.available_seats }}</strong> / {{ show.total_seats }} seats left</span>
+              <span style="color:var(--text-muted);">${{ "%.2f"|format(show.price) }}</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width: {{ show.availability_pct }}%;"></div>
+            </div>
+          </div>
+
+          <div>
+            {% if show.available_seats > 0 %}
+              <a
+                href="{{ url_for('book', movie_id=movie.movie_id, show_id=show.show_id) }}"
+                class="btn btn-primary"
+              >Reserve Seats</a>
+            {% else %}
+              <button type="button" class="btn btn-secondary" disabled>Sold Out</button>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card" style="padding:30px; text-align:center; color:var(--text-muted);">
+      No showtimes are currently scheduled for this movie.
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

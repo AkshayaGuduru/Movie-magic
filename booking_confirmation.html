@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Booking Confirmed ({{ booking.booking_id }}) | Movie Magic{% endblock %}
+
+{% block extra_css %}
+<style>
+  .ticket-wrap {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  .ticket-card {
+    overflow: hidden;
+    border: 1px solid var(--border-strong);
+  }
+
+  .ticket-header {
+    padding: 26px 28px;
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(18, 23, 38, 0.96));
+    border-bottom: 1px dashed var(--border-strong);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .ticket-body {
+    padding: 28px;
+  }
+
+  .ticket-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+    margin-bottom: 22px;
+  }
+
+  .ticket-field span {
+    display: block;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .ticket-field strong {
+    font-size: 1.03rem;
+  }
+
+  .sns-box {
+    padding: 15px 18px;
+    border-radius: 10px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    margin-bottom: 22px;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 640px) {
+    .ticket-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ticket-wrap">
+  <div class="card ticket-card">
+    <div class="ticket-header">
+      <div>
+        <span class="badge {% if booking.status == 'CONFIRMED' %}badge-success{% else %}badge-danger{% endif %}">
+          {{ booking.status }}
+        </span>
+        <h1 style="font-size:1.65rem; margin-top:8px;">{{ booking.movie_title }}</h1>
+        <p style="color:var(--text-muted); font-size:0.9rem;">
+          Reserved on {{ format_display_timestamp(booking.created_at) }}
+        </p>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:0.78rem; text-transform:uppercase; color:var(--text-muted);">Booking ID</div>
+        <div style="font-size:1.25rem; font-weight:800; color:var(--gold); letter-spacing:0.04em;">
+          {{ booking.booking_id }}
+        </div>
+      </div>
+    </div>
+
+    <div class="ticket-body">
+      <div class="ticket-grid">
+        <div class="ticket-field">
+          <span>Theater &amp; Screen</span>
+          <strong>{{ booking.theater }} ({{ booking.screen }})</strong>
+        </div>
+        <div class="ticket-field">
+          <span>Showtime</span>
+          <strong>{{ booking.show_time }}</strong>
+        </div>
+        <div class="ticket-field">
+          <span>Seats Reserved</span>
+          <strong>{{ booking.seats }} seat{% if booking.seats != 1 %}s{% endif %}</strong>
+        </div>
+        <div class="ticket-field">
+          <span>Total Amount</span>
+          <strong style="color:var(--gold);">${{ "%.2f"|format(booking.total_amount) }}</strong>
+        </div>
+        <div class="ticket-field">
+          <span>Guest Name</span>
+          <strong>{{ booking.user_name }}</strong>
+        </div>
+        <div class="ticket-field">
+          <span>Account Email</span>
+          <strong>{{ booking.user_email }}</strong>
+        </div>
+      </div>
+
+      <div class="sns-box">
+        {% if booking.sns_notified %}
+          <strong style="color:#86efac;">SNS Notification Published:</strong>
+          An event was published to the Movie Magic SNS topic.
+        {% else %}
+          <strong style="color:var(--gold);">SNS Notification Status:</strong>
+          SNS delivery was skipped or unavailable (verify <code>SNS_TOPIC_ARN</code> and EC2 IAM permissions).
+        {% endif %}
+        <div style="margin-top:6px;">
+          Remember: AWS SNS email subscribers must confirm their subscription email before notifications are delivered to their inbox.
+        </div>
+      </div>
+
+      <div style="display:flex; gap:12px; flex-wrap:wrap;">
+        <a href="{{ url_for('bookings') }}" class="btn btn-primary">View Booking History</a>
+        <a href="{{ url_for('movies') }}" class="btn btn-secondary">Browse More Movies</a>
+        <button type="button" class="btn btn-secondary" onclick="window.print()">Print Ticket</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

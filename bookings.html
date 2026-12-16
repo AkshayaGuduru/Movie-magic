@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}My Bookings | Movie Magic{% endblock %}
+
+{% block extra_css %}
+<style>
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    padding: 18px;
+  }
+
+  .stat-card .label {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .stat-card .value {
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: var(--gold);
+    margin-top: 4px;
+  }
+
+  .booking-list {
+    display: grid;
+    gap: 14px;
+  }
+
+  .booking-item {
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 0.9fr auto;
+    gap: 16px;
+    align-items: center;
+  }
+
+  @media (max-width: 820px) {
+    .booking-item {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h2>My Booking History</h2>
+    <p>All reservations stored in the DynamoDB Bookings table for {{ current_user.email }}.</p>
+  </div>
+  <a href="{{ url_for('movies') }}" class="btn btn-primary">Book Another Movie</a>
+</div>
+
+<div class="stats-row">
+  <div class="card stat-card">
+    <div class="label">Total Bookings</div>
+    <div class="value">{{ stats.total_bookings }}</div>
+  </div>
+  <div class="card stat-card">
+    <div class="label">Active Reservations</div>
+    <div class="value">{{ stats.confirmed_bookings }}</div>
+  </div>
+  <div class="card stat-card">
+    <div class="label">Confirmed Seats</div>
+    <div class="value">{{ stats.total_seats }}</div>
+  </div>
+  <div class="card stat-card">
+    <div class="label">Confirmed Total</div>
+    <div class="value">${{ "%.2f"|format(stats.total_spent) }}</div>
+  </div>
+</div>
+
+{% if bookings %}
+  <div class="booking-list">
+    {% for b in bookings %}
+      <div class="card booking-item">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+            <span class="badge {% if b.status == 'CONFIRMED' %}badge-success{% else %}badge-danger{% endif %}">
+              {{ b.status }}
+            </span>
+            <span class="badge">{{ b.booking_id }}</span>
+          </div>
+          <h3 style="font-size:1.15rem;">{{ b.movie_title }}</h3>
+          <p style="color:var(--text-muted); font-size:0.88rem;">
+            {{ b.theater }} ({{ b.screen }}) &bull; {{ b.show_time }}
+          </p>
+        </div>
+
+        <div>
+          <div style="font-size:0.82rem; color:var(--text-muted);">Reserved On</div>
+          <div style="font-size:0.9rem;">{{ format_display_timestamp(b.created_at) }}</div>
+        </div>
+
+        <div>
+          <div style="font-size:0.82rem; color:var(--text-muted);">{{ b.seats }} Seat{% if b.seats != 1 %}s{% endif %}</div>
+          <div style="font-weight:800; color:var(--gold); font-size:1.08rem;">${{ "%.2f"|format(b.total_amount) }}</div>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a href="{{ url_for('booking_confirmation', booking_id=b.booking_id) }}" class="btn btn-secondary" style="padding:8px 13px; font-size:0.86rem;">
+            Ticket
+          </a>
+          {% if b.status == 'CONFIRMED' %}
+            <form
+              action="{{ url_for('cancel_booking', booking_id=b.booking_id) }}"
+              method="post"
+              class="cancel-booking-form"
+              data-booking-id="{{ b.booking_id }}"
+            >
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-danger-outline" style="padding:8px 13px; font-size:0.86rem;">
+                Cancel
+              </button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card" style="padding:36px; text-align:center;">
+    <h3 style="margin-bottom:8px;">No bookings yet</h3>
+    <p style="color:var(--text-muted); margin-bottom:18px;">
+      Pick a movie and reserve seats in seconds.
+    </p>
+    <a href="{{ url_for('movies') }}" class="btn btn-primary">Explore Movies</a>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    document.querySelectorAll(".cancel-booking-form").forEach(function (form) {
+      form.addEventListener("submit", function (event) {
+        const bookingId = form.getAttribute("data-booking-id") || "this booking";
+        if (!window.confirm("Cancel " + bookingId + " and release your reserved seats?")) {
+          event.preventDefault();
+        }
+      });
+    });
+  })();
+</script>
+{% endblock %}
