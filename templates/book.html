@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+{% block title %}Reserve Seats - {{ movie.title }} | Movie Magic{% endblock %}
+
+{% block extra_css %}
+<style>
+  .book-layout {
+    display: grid;
+    grid-template-columns: 1.25fr 0.9fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .book-card,
+  .summary-card {
+    padding: 26px;
+  }
+
+  .seat-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    padding: 8px 14px;
+  }
+
+  .stepper-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-card);
+    color: var(--text);
+    font-size: 1.25rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+
+  .stepper-btn:hover {
+    background: var(--bg-hover);
+  }
+
+  .seat-count-display {
+    min-width: 44px;
+    text-align: center;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--gold);
+  }
+
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.94rem;
+  }
+
+  .summary-row:last-of-type {
+    border-bottom: none;
+  }
+
+  .summary-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-strong);
+    font-size: 1.2rem;
+    font-weight: 800;
+  }
+
+  .notice-box {
+    margin-top: 18px;
+    padding: 14px;
+    border-radius: 10px;
+    background: var(--info-soft);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    font-size: 0.87rem;
+    color: #cdeeff;
+  }
+
+  @media (max-width: 820px) {
+    .book-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h2>Reserve Your Seats</h2>
+    <p>Atomic seat count reservation &mdash; no payment gateway or individual seat map required.</p>
+  </div>
+  <a href="{{ url_for('movie_detail', movie_id=movie.movie_id) }}" class="btn btn-secondary">&larr; Change Showtime</a>
+</div>
+
+<div class="book-layout">
+  <section class="card book-card">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:20px;">
+      <div>
+        <span class="badge badge-gold">{{ show.format }}</span>
+        <h3 style="font-size:1.45rem; margin-top:8px;">{{ movie.title }}</h3>
+        <p style="color:var(--text-muted); font-size:0.93rem;">
+          {{ show.theater }} &bull; {{ show.screen }} &bull; {{ show.show_time }}
+        </p>
+      </div>
+      <button type="button" id="refreshSeatsBtn" class="btn btn-secondary" style="padding:8px 13px; font-size:0.84rem;">
+        Refresh Availability
+      </button>
+    </div>
+
+    <div style="padding:14px 16px; border-radius:10px; background:var(--bg-elevated); border:1px solid var(--border); margin-bottom:22px; display:flex; justify-content:space-between; align-items:center;">
+      <span style="color:var(--text-muted);">Live Available Seats</span>
+      <strong id="availableSeatsLabel" style="font-size:1.15rem; color:var(--success);">
+        {{ show.available_seats }} / {{ show.total_seats }}
+      </strong>
+    </div>
+
+    {% if show.available_seats > 0 %}
+      <form id="bookingForm" action="{{ url_for('book', movie_id=movie.movie_id, show_id=show.show_id) }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" id="seatsInput" name="seats" value="1" />
+
+        <div class="form-group">
+          <label>Number of Seats (Max {{ max_bookable }} per booking)</label>
+          <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+            <div class="seat-stepper">
+              <button type="button" class="stepper-btn" id="decSeats" aria-label="Decrease seats">&minus;</button>
+              <span class="seat-count-display" id="seatCountDisplay">1</span>
+              <button type="button" class="stepper-btn" id="incSeats" aria-label="Increase seats">+</button>
+            </div>
+            <span style="color:var(--text-muted); font-size:0.88rem;">
+              Seats are deducted atomically on confirmation.
+            </span>
+          </div>
+        </div>
+
+        <div class="notice-box">
+          <strong>SNS Notification Note:</strong> Upon confirmation, Movie Magic publishes a booking alert
+          to our AWS SNS topic. Email subscribers must have confirmed their SNS subscription link to receive email alerts.
+        </div>
+
+        <div style="margin-top:22px; display:flex; gap:12px; flex-wrap:wrap;">
+          <button type="submit" id="confirmBookingBtn" class="btn btn-primary">
+            Confirm Reservation (<span id="btnTotal">${{ "%.2f"|format(show.price) }}</span>)
+          </button>
+          <a href="{{ url_for('movie_detail', movie_id=movie.movie_id) }}" class="btn btn-secondary">Cancel</a>
+        </div>
+      </form>
+    {% else %}
+      <div class="notice-box" style="background:var(--danger-soft); border-color:rgba(239,68,68,0.35); color:#fecaca;">
+        This showtime is currently sold out. Please select another showtime.
+      </div>
+    {% endif %}
+  </section>
+
+  <aside class="card summary-card">
+    <h3 style="margin-bottom:14px;">Booking Summary</h3>
+    <div class="summary-row">
+      <span style="color:var(--text-muted);">Guest</span>
+      <strong>{{ current_user.name }}</strong>
+    </div>
+    <div class="summary-row">
+      <span style="color:var(--text-muted);">Email</span>
+      <span>{{ current_user.email }}</span>
+    </div>
+    <div class="summary-row">
+      <span style="color:var(--text-muted);">Movie</span>
+      <strong>{{ movie.title }}</strong>
+    </div>
+    <div class="summary-row">
+      <span style="color:var(--text-muted);">Theater</span>
+      <span>{{ show.theater }}</span>
+    </div>
+    <div class="summary-row">
+      <span style="color:var(--text-muted);">Showtime</span>
+      <span>{{ show.show_time }}</span>
+    </div>
+    <div class="summary-row">
+      <span style="color:var(--text-muted);">Price per Seat</span>
+      <span>${{ "%.2f"|format(show.price) }}</span>
+    </div>
+    <div class="summary-row">
+      <span style="color:var(--text-muted);">Selected Seats</span>
+      <strong id="summarySeats">1</strong>
+    </div>
+    <div class="summary-total">
+      <span>Estimated Total</span>
+      <span id="summaryTotal" style="color:var(--gold);">${{ "%.2f"|format(show.price) }}</span>
+    </div>
+    <p style="color:var(--text-muted); font-size:0.82rem; margin-top:12px;">
+      No online payment is collected; tickets are reserved directly for your account.
+    </p>
+  </aside>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const unitPrice = {{ "%.2f"|format(show.price) }};
+    let maxBookable = {{ max_bookable }};
+    const totalSeats = {{ show.total_seats }};
+    const seatsInput = document.getElementById("seatsInput");
+    const seatDisplay = document.getElementById("seatCountDisplay");
+    const summarySeats = document.getElementById("summarySeats");
+    const summaryTotal = document.getElementById("summaryTotal");
+    const btnTotal = document.getElementById("btnTotal");
+    const decBtn = document.getElementById("decSeats");
+    const incBtn = document.getElementById("incSeats");
+    const refreshBtn = document.getElementById("refreshSeatsBtn");
+    const availLabel = document.getElementById("availableSeatsLabel");
+    const form = document.getElementById("bookingForm");
+    const confirmBtn = document.getElementById("confirmBookingBtn");
+
+    function updateSeats(nextCount) {
+      if (!seatsInput) return;
+      const clamped = Math.max(1, Math.min(nextCount, Math.max(1, maxBookable)));
+      seatsInput.value = String(clamped);
+      seatDisplay.textContent = String(clamped);
+      summarySeats.textContent = String(clamped);
+      const formatted = "$" + (clamped * unitPrice).toFixed(2);
+      summaryTotal.textContent = formatted;
+      if (btnTotal) btnTotal.textContent = formatted;
+    }
+
+    if (decBtn) {
+      decBtn.addEventListener("click", function () {
+        updateSeats(parseInt(seatsInput.value, 10) - 1);
+      });
+    }
+
+    if (incBtn) {
+      incBtn.addEventListener("click", function () {
+        updateSeats(parseInt(seatsInput.value, 10) + 1);
+      });
+    }
+
+    if (form && confirmBtn) {
+      form.addEventListener("submit", function () {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = "Reserving Seats...";
+      });
+    }
+
+    if (refreshBtn && availLabel) {
+      refreshBtn.addEventListener("click", function () {
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = "Checking...";
+        fetch("{{ url_for('api_show_availability', movie_id=movie.movie_id, show_id=show.show_id) }}")
+          .then(function (res) { return res.json(); })
+          .then(function (data) {
+            if (typeof data.available_seats === "number") {
+              availLabel.textContent = data.available_seats + " / " + (data.total_seats || totalSeats);
+              maxBookable = Math.min(10, data.available_seats);
+              if (seatsInput) {
+                updateSeats(parseInt(seatsInput.value, 10));
+              }
+            }
+          })
+          .catch(function () {})
+          .finally(function () {
+            refreshBtn.disabled = false;
+            refreshBtn.textContent = "Refresh Availability";
+          });
+      });
+    }
+  })();
+</script>
+{% endblock %}

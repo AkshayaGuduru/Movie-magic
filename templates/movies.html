@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}Movies &amp; Showtimes | Movie Magic{% endblock %}
+
+{% block extra_css %}
+<style>
+  .filter-panel {
+    padding: 20px;
+    margin-bottom: 26px;
+  }
+
+  .filter-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+  }
+
+  .movie-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 22px;
+  }
+
+  .movie-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .movie-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--border-strong);
+  }
+
+  .poster-wrap {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    background: #141a2b;
+    overflow: hidden;
+  }
+
+  .poster-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .movie-body {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+  }
+
+  .movie-title {
+    font-size: 1.12rem;
+    font-weight: 700;
+  }
+
+  .movie-meta {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 0.83rem;
+    color: var(--text-muted);
+  }
+
+  .show-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .movie-footer {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  @media (max-width: 820px) {
+    .filter-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h2>Movie Catalog</h2>
+    <p>Search by title, cast, director, genre, language, or theater.</p>
+  </div>
+  <span class="badge badge-gold">{{ movies|length }} movie{% if movies|length != 1 %}s{% endif %} found</span>
+</div>
+
+<section class="card filter-panel">
+  <form id="movieFilterForm" action="{{ url_for('movies') }}" method="get">
+    <div class="filter-grid">
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="searchInput">Search</label>
+        <input
+          id="searchInput"
+          type="search"
+          name="q"
+          class="form-control"
+          value="{{ query }}"
+          placeholder="e.g. Stellar Horizon, IMAX, Sci-Fi..."
+        />
+      </div>
+
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="genreSelect">Genre</label>
+        <select id="genreSelect" name="genre" class="form-control">
+          <option value="">All Genres</option>
+          {% for genre in genres %}
+            <option value="{{ genre }}" {% if selected_genre|lower == genre|lower %}selected{% endif %}>{{ genre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="languageSelect">Language</label>
+        <select id="languageSelect" name="language" class="form-control">
+          <option value="">All Languages</option>
+          {% for lang in languages %}
+            <option value="{{ lang }}" {% if selected_language|lower == lang|lower %}selected{% endif %}>{{ lang }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="display:flex; gap:8px;">
+        <button type="submit" class="btn btn-primary">Filter</button>
+        {% if query or selected_genre or selected_language %}
+          <a href="{{ url_for('movies') }}" class="btn btn-secondary">Reset</a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+</section>
+
+{% if movies %}
+  <div class="movie-grid">
+    {% for movie in movies %}
+      <article class="card movie-card">
+        <a href="{{ url_for('movie_detail', movie_id=movie.movie_id) }}" class="poster-wrap">
+          {% if movie.poster_url %}
+            <img src="{{ movie.poster_url }}" alt="{{ movie.title }} poster" loading="lazy" />
+          {% endif %}
+        </a>
+        <div class="movie-body">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="badge badge-gold">{{ movie.genre }}</span>
+            <span class="badge">&#9733; {{ movie.imdb_score }}</span>
+          </div>
+
+          <h3 class="movie-title">
+            <a href="{{ url_for('movie_detail', movie_id=movie.movie_id) }}">{{ movie.title }}</a>
+          </h3>
+
+          <div class="movie-meta">
+            <span>{{ movie.language }}</span>
+            <span>&bull;</span>
+            <span>{{ movie.duration_mins }} min</span>
+            <span>&bull;</span>
+            <span>{{ movie.rating }}</span>
+          </div>
+
+          <p style="font-size:0.88rem; color:var(--text-muted);">{{ movie.description[:115] }}{% if movie.description|length > 115 %}...{% endif %}</p>
+
+          <div class="show-pills">
+            {% for show in movie.shows[:3] %}
+              <span class="badge">{{ show.show_time.split(' ')[-1] }} &bull; {{ show.available_seats }} left</span>
+            {% endfor %}
+          </div>
+
+          <div class="movie-footer">
+            <div>
+              <div style="font-size:0.8rem; color:var(--text-muted);">Total Available</div>
+              <div style="font-weight:700;">{{ movie.total_available_seats }} seats</div>
+            </div>
+            <a href="{{ url_for('movie_detail', movie_id=movie.movie_id) }}" class="btn btn-primary">Select Show</a>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card" style="padding:36px; text-align:center;">
+    <h3 style="margin-bottom:8px;">No matching movies found</h3>
+    <p style="color:var(--text-muted); margin-bottom:18px;">
+      Try clearing your search filters or check back after adding movies to DynamoDB.
+    </p>
+    <a href="{{ url_for('movies') }}" class="btn btn-secondary">View All Movies</a>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const form = document.getElementById("movieFilterForm");
+    const genreSelect = document.getElementById("genreSelect");
+    const languageSelect = document.getElementById("languageSelect");
+    [genreSelect, languageSelect].forEach(function (selectEl) {
+      if (selectEl && form) {
+        selectEl.addEventListener("change", function () {
+          form.submit();
+        });
+      }
+    });
+  })();
+</script>
+{% endblock %}

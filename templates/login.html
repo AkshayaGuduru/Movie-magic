@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Sign In | Movie Magic{% endblock %}
+
+{% block extra_css %}
+<style>
+  .auth-wrap {
+    max-width: 440px;
+    margin: 24px auto;
+  }
+
+  .auth-card {
+    padding: 30px;
+  }
+
+  .auth-card h1 {
+    font-size: 1.6rem;
+    margin-bottom: 6px;
+  }
+
+  .password-wrap {
+    position: relative;
+  }
+
+  .toggle-pw {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <section class="card auth-card">
+    <h1>Welcome Back</h1>
+    <p style="color:var(--text-muted); font-size:0.93rem; margin-bottom:22px;">
+      Sign in to reserve cinema seats and view your booking history.
+    </p>
+
+    <form action="{{ url_for('login') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="next" value="{{ next_url }}" />
+
+      <div class="form-group">
+        <label for="loginEmail">Email Address</label>
+        <input
+          id="loginEmail"
+          type="email"
+          name="email"
+          class="form-control"
+          value="{{ email }}"
+          placeholder="you@example.com"
+          required
+          autofocus
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="loginPassword">Password</label>
+        <div class="password-wrap">
+          <input
+            id="loginPassword"
+            type="password"
+            name="password"
+            class="form-control"
+            placeholder="Enter your password"
+            required
+          />
+          <button type="button" class="toggle-pw" id="toggleLoginPw">Show</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%; margin-top:6px;">
+        Sign In
+      </button>
+    </form>
+
+    <p style="text-align:center; color:var(--text-muted); font-size:0.9rem; margin-top:20px;">
+      New to Movie Magic?
+      <a href="{{ url_for('register') }}" style="color:var(--gold); font-weight:600;">Create an account</a>
+    </p>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const pw = document.getElementById("loginPassword");
+    const btn = document.getElementById("toggleLoginPw");
+    if (pw && btn) {
+      btn.addEventListener("click", function () {
+        const isHidden = pw.type === "password";
+        pw.type = isHidden ? "text" : "password";
+        btn.textContent = isHidden ? "Hide" : "Show";
+      });
+    }
+  })();
+</script>
+{% endblock %}
